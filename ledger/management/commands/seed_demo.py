@@ -6,7 +6,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils.timezone import localdate
 
-from ledger.models import Client, Order, Payment, TimeEntry
+from ledger.models import Client, Order, Payment, RateGoal, TimeEntry
 from ledger.services import net_rubles
 
 
@@ -94,6 +94,7 @@ class Command(BaseCommand):
     @staticmethod
     def add_currencies(user):
         # Снимки XML_daily на даты платежей позволяют запускать демо без сети.
+        RateGoal.objects.get_or_create(user=user, defaults={"hourly": 2000})
         examples = [
             ("Каталог мебели", 10, "USD", "83.5588", 350, "direct", 2),
             ("Сайт кофейни", 11, "EUR", "89.6603", 180, "direct", 0),

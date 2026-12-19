@@ -1,0 +1,5 @@
+{% if goal and delta != None %}
+<span class="{% if delta < 0 %}below{% else %}above{% endif %}">
+    {% if delta > 0 %}+{% endif %}{{ delta|floatformat:"-2g" }} ₽/ч к цели
+</span>
+{% endif %}

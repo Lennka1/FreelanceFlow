@@ -1,29 +1,58 @@
-{% extends 'base.html' %}{% load display %}
+{% extends 'base.html' %}
+{% load display %}
 {% block content %}
-<div class="row"><h1>{% if full %}Заказы{% else %}Обзор{% endif %}</h1>
-{% if user.username != 'showcase' %}<a class="btn" href="/orders/new/">＋ Новый заказ</a>{% endif %}</div>
+<div class="row">
+    <h1>{% if full %}Заказы{% else %}Обзор{% endif %}</h1>
+    {% if user.username != 'showcase' %}<a class="btn" href="/orders/new/">＋ Новый заказ</a>{% endif %}
+</div>
 {% if full %}
-<form class="filter">{{ form.q }}{{ form.client }}{{ form.status }}<button>Найти</button><a href="/orders/">Сбросить</a></form>{{ form.errors }}
+<form class="filter">
+    {{ form.q }} {{ form.client }} {{ form.status }}
+    <button>Найти</button>
+    <a href="/orders/">Сбросить</a>
+</form>
+{{ form.errors }}
 {% else %}
-<p>За всё время</p>
+<div class="row">
+    <p>За всё время · после комиссий</p>
+    <p>
+        {% if goal %}Цель {{ goal|floatformat:"-2g" }} ₽/ч{% endif %}
+        {% if user.username != 'showcase' %}<a href="/goal/">{% if goal %}Изменить{% else %}Задать ставку{% endif %}</a>{% endif %}
+    </p>
+</div>
 {% include 'stats.html' %}
 <section>
-<div class="row"><h2>Поступления, ₽</h2><span>6 месяцев</span></div>
-<div class="chart">{% for month,amount,height in chart %}
-<div><small>{{ amount|floatformat:"-2g" }}</small><div class="bar" style="height:{{ height }}%"></div>{{ month|date:"M" }}</div>
-{% endfor %}</div>
+    <div class="row"><h2>Поступления, ₽</h2><a href="/analytics/">Аналитика →</a></div>
+    <div class="chart">
+        {% for month,amount,height in chart %}
+        <div title="{{ month|date:'F Y' }} · {{ amount|floatformat:'2g' }} ₽">
+            <small>{{ amount|floatformat:"0g" }}</small>
+            <div class="bar" style="height:{{ height }}%"></div>
+            {{ month|date:"M" }}
+        </div>
+        {% endfor %}
+    </div>
 </section>
 <div class="row"><h2>Последние заказы</h2><a href="/orders/">Все заказы →</a></div>
 {% endif %}
 <section class="list">
-{% for o in orders %}
-<a class="item" href="{% url 'detail' o.pk %}">
-<div>{{ o.title }}<span>{{ o.client }}</span></div>
-<b class="{{ o.status }}">{{ o.get_status_display }}</b>
-<div>{{ o.minutes|duration }}</div>
-<div>{{ o.income|floatformat:"-2g" }} ₽<span>{{ o.hourly|floatformat:"-2g"|default:"—" }} ₽/ч</span></div>
-</a>
-{% empty %}<p>{% if full %}Заказов не найдено.{% else %}Пока нет заказов. <a href="/clients/new/">Добавить клиента →</a>{% endif %}</p>{% endfor %}
+    {% for o in orders %}
+    <a class="item" href="{% url 'detail' o.pk %}">
+        <div>{{ o.title }}<span>{{ o.client }}</span></div>
+        <b class="{{ o.status }}">{{ o.get_status_display }}</b>
+        <div>{{ o.minutes|duration }}</div>
+        <div>
+            {{ o.income|floatformat:"-2g" }} ₽
+            <span>{% if o.hourly != None %}{{ o.hourly|floatformat:"-2g" }} ₽/ч{% else %}Нет времени{% endif %}</span>
+            {% include "delta.html" with delta=o.delta %}
+        </div>
+    </a>
+    {% empty %}
+    <p class="empty">
+        {% if full %}Заказов не найдено. <a href="/orders/">Сбросить фильтры</a>
+        {% else %}Пока нет заказов. <a href="/orders/new/">Создать первый заказ →</a>{% endif %}
+    </p>
+    {% endfor %}
 </section>
 {% if page.has_other_pages %}
 <nav class="pager">

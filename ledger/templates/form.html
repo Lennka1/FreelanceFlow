@@ -1,6 +1,20 @@
 {% extends 'base.html' %}
 {% block content %}
-<section class="box"><h1>{{ title }}</h1>
+{% if request.path == '/login/' %}
+<div class="welcome">
+    <div class="intro">
+        <span>Фриланс · Учёт заказов</span>
+        <h1>Сколько приносит<br>час работы?</h1>
+        <p>Записывайте время и оплаты в рублях, долларах и евро. Сравнивайте заказы по ставке после комиссий.</p>
+        <form action="/demo/" method="post">
+            {% csrf_token %}
+            <button class="secondary">Открыть демо с заказами →</button>
+        </form>
+    </div>
+{% endif %}
+<section class="box">
+{% if request.path == '/login/' %}<h2>Вход</h2>{% else %}<h1>{{ title }}</h1>{% endif %}
+{% if request.path == '/orders/first-client/' %}<p>Сначала добавьте клиента. После сохранения откроется новый заказ.</p>{% endif %}
 <form method="post">{% csrf_token %}
 {{ form.as_div }}
 {% if form.platform %}
@@ -22,7 +36,8 @@ percent.addEventListener("input", () => { info.textContent = ""; });
 </form>
 {% if request.path == '/login/' %}
 <p>Первый раз здесь? <a href="/signup/">Зарегистрироваться</a></p>
-<form action="/demo/" method="post">{% csrf_token %}<button class="secondary">Открыть демо с заказами →</button></form>
+
 {% elif request.path == '/signup/' %}<p><a href="/login/">Войти в свой аккаунт</a></p>{% else %}<p><a href="/">К обзору</a></p>{% endif %}
 </section>
+{% if request.path == '/login/' %}</div>{% endif %}
 {% endblock %}

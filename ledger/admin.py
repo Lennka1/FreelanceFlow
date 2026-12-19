@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Client, Order, Payment, TimeEntry
+from .models import Client, Order, Payment, RateGoal, TimeEntry
 
 
 @admin.register(Client)
@@ -38,3 +38,9 @@ class PaymentAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return False
+
+
+@admin.register(RateGoal)
+class RateGoalAdmin(admin.ModelAdmin):
+    list_display = ("user", "hourly")
+    search_fields = ("user__username",)

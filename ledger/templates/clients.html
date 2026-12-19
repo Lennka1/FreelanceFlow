@@ -1,9 +1,22 @@
 {% extends 'base.html' %}
 {% block content %}
-<div class="row"><h1>Клиенты</h1>{% if user.username != 'showcase' %}<a class="btn" href="/clients/new/">＋ Добавить</a>{% endif %}</div>
-<section>{% for c in clients %}
-<div class="row line"><div>{{ c.name }}<span>{{ c.contact }}</span></div>
-<a href="/orders/?client={{ c.pk }}">Заказы ({{ c.count }})</a>
-{% if user.username != 'showcase' %}<a href="{% url 'client_edit' c.pk %}">Изменить</a><a class="danger" href="{% url 'remove' 'client' c.pk %}">Удалить</a>{% endif %}</div>
-{% empty %}Добавьте первого клиента, чтобы создать заказ.{% endfor %}</section>
+<div class="row">
+    <h1>Клиенты</h1>
+    {% if user.username != 'showcase' %}<a class="btn" href="/clients/new/">＋ Добавить</a>{% endif %}
+</div>
+<section>
+    {% for c in clients %}
+    <div class="row line">
+        <div>{{ c.name }}<span>{{ c.contact }}</span></div>
+        <a href="/orders/?client={{ c.pk }}">Заказы ({{ c.count }})</a>
+        {% if user.username != 'showcase' %}
+        <div class="actions">
+            <a href="{% url 'order_for' c.pk %}">＋ Заказ</a>
+            <a href="{% url 'client_edit' c.pk %}">Изменить</a>
+            <a class="danger" href="{% url 'remove' 'client' c.pk %}">Удалить</a>
+        </div>
+        {% endif %}
+    </div>
+    {% empty %}Добавьте первого клиента, чтобы создать заказ.{% endfor %}
+</section>
 {% endblock %}

@@ -239,3 +239,16 @@ class LedgerTests(TestCase):
             "fee_percent": "1",
         }
         self.assertContains(self.client.post("/calculator/", data), "Не удалось")
+
+    def test_goal_comparison_and_reset(self):
+        self.client.post("/goal/", {"hourly": "1500"})
+        self.client.post(
+            self.url + "payment/", dict(self.data, currency="RUB", amount="1800")
+        )
+        self.client.post(self.url + "time/", {"date": localdate(), "minutes": 60})
+        self.assertEqual(self.client.get("/").context["delta"], 300)
+        self.assertEqual(
+            self.client.get("/calculator/").context["form"]["hourly"].value(), 1500
+        )
+        self.client.post("/goal/", {"hourly": ""})
+        self.assertIsNone(self.client.get("/").context["goal"])

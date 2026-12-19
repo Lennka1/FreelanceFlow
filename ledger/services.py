@@ -9,7 +9,7 @@ from django.db.models import Q, Sum
 from django.db.models.functions import TruncMonth
 from django.utils.timezone import localdate
 
-from .models import Payment, TimeEntry
+from .models import Payment, RateGoal, TimeEntry
 
 
 def exchange_rate(currency, day):
@@ -131,3 +131,17 @@ def monthly_income(user):
     return [
         (date, amount, round(amount * 100 / peak)) for date, amount in months.items()
     ]
+
+
+def target_for(user):
+    return RateGoal.objects.filter(user=user).values_list("hourly", flat=True).first()
+
+
+def compare_rates(data, user):
+    target = target_for(user)
+    data["goal"] = target
+    if target:
+        for order in data["orders"]:
+            order.delta = order.hourly - target if order.hourly is not None else None
+        if data.get("hourly") is not None:
+            data["delta"] = data["hourly"] - target

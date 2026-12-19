@@ -95,3 +95,18 @@ class Payment(Entry):
                 condition=models.Q(amount__gt=0, rate__gt=0), name="positive_payment"
             ),
         )
+
+
+class RateGoal(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    hourly = models.DecimalField("Цель, ₽/ч", max_digits=9, decimal_places=2)
+
+    class Meta:
+        constraints = (
+            models.CheckConstraint(
+                condition=models.Q(hourly__gt=0), name="positive_goal"
+            ),
+        )
+
+    def __str__(self):
+        return f"{self.user} · {self.hourly} ₽/ч"

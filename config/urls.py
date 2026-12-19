@@ -7,6 +7,7 @@ from ledger import views
 urlpatterns = [
     path("analytics/", views.analytics, name="analytics"),
     path("calculator/", views.calculator, name="calculator"),
+    path("goal/", views.goal, name="goal"),
     path("demo/", views.demo, name="demo"),
     path("admin/", admin.site.urls),
     path(

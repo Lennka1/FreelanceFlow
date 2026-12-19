@@ -173,3 +173,14 @@ class QuoteForm(forms.Form):
         if day > localdate():
             raise forms.ValidationError("Укажите сегодняшнюю или прошедшую дату.")
         return day
+
+
+class GoalForm(forms.Form):
+    hourly = forms.DecimalField(
+        label="Цель, ₽/ч",
+        max_digits=9,
+        decimal_places=2,
+        min_value=Decimal("0.01"),
+        required=False,
+        help_text="Оставьте поле пустым, чтобы отключить сравнение.",
+    )

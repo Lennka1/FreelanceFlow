@@ -15,6 +15,7 @@ from django.views.decorators.http import require_POST
 
 from .forms import (
     ClientForm,
+    GoalForm,
     OrderForm,
     PaymentForm,
     PeriodForm,
@@ -22,9 +23,16 @@ from .forms import (
     SearchForm,
     TimeForm,
 )
-from .models import Client, Order, Payment, TimeEntry
+from .models import Client, Order, Payment, RateGoal, TimeEntry
 from .reports import quote, report
-from .services import filter_orders, monthly_income, summary, totals
+from .services import (
+    compare_rates,
+    filter_orders,
+    monthly_income,
+    summary,
+    target_for,
+    totals,
+)
 
 
 @require_POST
@@ -77,6 +85,7 @@ def overview(request):
     data = summary(orders)
     data["orders"] = totals(orders[:5])["orders"]
     data["chart"] = monthly_income(request.user)
+    compare_rates(data, request.user)
     return render(request, "overview.html", data)
 
 
@@ -90,6 +99,7 @@ def order_list(request):
         orders = orders.none()
     page = Paginator(orders, 10).get_page(request.GET.get("page"))
     data = totals(page.object_list)
+    compare_rates(data, request.user)
     return render(request, "overview.html", dict(data, full=True, form=form, page=page))
 
 
@@ -144,6 +154,7 @@ def detail(request, pk):
     data = totals(owned(request.user).filter(pk=pk))
     if not data["orders"]:
         raise Http404
+    compare_rates(data, request.user)
     return render(request, "detail.html", dict(data, order=data["orders"][0]))
 
 
@@ -215,7 +226,10 @@ def analytics(request):
 
 @login_required
 def calculator(request):
-    form = QuoteForm(request.POST if request.method == "POST" else None)
+    form = QuoteForm(
+        request.POST if request.method == "POST" else None,
+        initial={"hourly": target_for(request.user) or 2000},
+    )
     result = None
     if form.is_valid():
         try:
@@ -223,3 +237,22 @@ def calculator(request):
         except ValidationError as error:
             form.add_error(None, error)
     return render(request, "calculator.html", {"form": form, "result": result})
+
+
+@writable
+def goal(request):
+    form = GoalForm(
+        request.POST if request.method == "POST" else None,
+        initial={"hourly": target_for(request.user)},
+    )
+    if form.is_valid():
+        hourly = form.cleaned_data["hourly"]
+        if hourly is None:
+            RateGoal.objects.filter(user=request.user).delete()
+        else:
+            RateGoal.objects.update_or_create(
+                user=request.user, defaults={"hourly": hourly}
+            )
+        messages.success(request, "Настройки ставки сохранены")
+        return redirect("home")
+    return form_page(request, form, "Желаемая ставка")

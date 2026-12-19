@@ -1,25 +1,44 @@
 {% load static %}
 <!doctype html>
-<html lang="ru"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FreelanceFlow · Учёт заказов</title>
-<link rel="stylesheet" href="{% static 'flow.css' %}">
-</head><body>
-<header><nav>
-<a class="logo" href="{% url 'home' %}"><i>F</i>FreelanceFlow</a>
-{% if user.is_authenticated %}
-<div class="tabs">
-<a href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>Обзор</a>
-<a href="/orders/" {% if '/orders/' in request.path %}aria-current="page"{% endif %}>Заказы</a>
-<a href="/clients/" {% if '/clients/' in request.path %}aria-current="page"{% endif %}>Клиенты</a>
-<a href="/analytics/" {% if request.path == '/analytics/' %}aria-current="page"{% endif %}>Аналитика</a>
-<a href="/calculator/" {% if request.path == '/calculator/' %}aria-current="page"{% endif %}>Калькулятор</a>
-</div>
-<form method="post" action="{% url 'logout' %}">{% csrf_token %}{{ user.username|truncatechars:16 }} · <button class="link">Выйти</button></form>
-{% endif %}
-</nav></header>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FreelanceFlow · Учёт заказов</title>
+    <link rel="stylesheet" href="{% static 'flow.css' %}?v=3">
+</head>
+<body>
+<header>
+    <nav>
+        <a class="logo" href="{% url 'home' %}">
+            <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+                <rect width="36" height="36" rx="11" fill="#5941d9"/>
+                <path d="M7 25 14 10H29M12 28 17 17H25" fill="none" stroke="white" stroke-width="4" stroke-linejoin="round"/>
+            </svg>
+            FreelanceFlow
+        </a>
+        {% if user.is_authenticated %}
+        <div class="tabs">
+            <a href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>Обзор</a>
+            <a href="/orders/" {% if '/orders/' in request.path %}aria-current="page"{% endif %}>Заказы</a>
+            <a href="/clients/" {% if '/clients/' in request.path %}aria-current="page"{% endif %}>Клиенты</a>
+            <a href="/analytics/" {% if request.path == '/analytics/' %}aria-current="page"{% endif %}>Аналитика</a>
+            <a href="/calculator/" {% if request.path == '/calculator/' %}aria-current="page"{% endif %}>Калькулятор</a>
+        </div>
+        <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            {% if user.username == 'showcase' %}Демо{% else %}{{ user.username|truncatechars:15 }}{% endif %}
+            · <button class="link">Выйти</button>
+        </form>
+        {% endif %}
+    </nav>
+</header>
 <main>
-{% for message in messages %}<p role="status" class="flash">{{ message }}</p>{% endfor %}
-{% if user.username == 'showcase' %}<p class="notice">Демо · Данные доступны только для просмотра. <a href="/signup/">Создать свой аккаунт →</a></p>{% endif %}
-{% block content %}{% endblock %}
-</main></body></html>
+    {% for message in messages %}<p role="status" class="flash">{{ message }}</p>{% endfor %}
+    {% if user.username == 'showcase' %}
+    <p class="notice">Демо · Данные доступны только для просмотра. <a href="/signup/">Создать аккаунт →</a></p>
+    {% endif %}
+    {% block content %}{% endblock %}
+</main>
+</body>
+</html>
