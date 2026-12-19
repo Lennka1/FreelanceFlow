@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -10,7 +12,7 @@ class Client(models.Model):
     contact = models.CharField("Контакт", max_length=120, blank=True)
 
     class Meta:
-        ordering = ("name",)
+        ordering: ClassVar = ["name"]
         constraints = (
             models.UniqueConstraint(fields=["owner", "name"], name="unique_client"),
         )
@@ -43,10 +45,7 @@ class Entry(models.Model):
 
     class Meta:
         abstract = True
-        ordering = (
-            "-date",
-            "-pk",
-        )
+        ordering: ClassVar = ["-date", "-pk"]
 
 
 class TimeEntry(Entry):
