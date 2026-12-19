@@ -1,8 +1,10 @@
+from typing import ClassVar
+
 from django import forms
 from django.utils.timezone import localdate
 
 from .models import Client, Order, Payment, TimeEntry
-from .services import exchange_rate, money
+from .services import exchange_rate, net_rubles, previous_fees
 
 
 class ClientForm(forms.ModelForm):
@@ -75,7 +77,22 @@ class PaymentForm(EntryForm):
             "date",
             "amount",
             "currency",
+            "platform",
+            "fee_percent",
         )
+        help_texts: ClassVar = {
+            "fee_percent": "Укажите процент из отчёта. Если сумма уже после удержаний, введите 0."
+        }
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["platform"].choices = [("", "Выберите источник")] + [
+            pair
+            for pair in Payment.Platform.choices
+            if pair[0] != Payment.Platform.UNKNOWN
+        ]
+        self.initial["platform"] = ""
+        self.fees = previous_fees(user)
 
     def clean_amount(self):
         amount = self.cleaned_data["amount"]
@@ -86,4 +103,4 @@ class PaymentForm(EntryForm):
     def prepare(self):
         payment = self.instance
         payment.rate = exchange_rate(payment.currency, payment.date)
-        payment.rubles = money(payment.amount * payment.rate)
+        payment.rubles = net_rubles(payment.amount, payment.rate, payment.fee_percent)

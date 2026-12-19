@@ -130,8 +130,8 @@ def detail(request, pk):
 @writable
 def add_entry(request, pk, payment=False):
     order = get_object_or_404(owned(request.user), pk=pk)
-    form_class = PaymentForm if payment else TimeForm
-    form = form_class(request.POST or None)
+    data = request.POST if request.method == "POST" else None
+    form = PaymentForm(data, user=request.user) if payment else TimeForm(data)
     if form.is_valid():
         form.instance.order = order
         try:

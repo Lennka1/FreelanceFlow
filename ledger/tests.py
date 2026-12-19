@@ -8,7 +8,7 @@ from django.test import TestCase
 from django.utils.timezone import localdate
 
 from .models import Client, Order, Payment, TimeEntry
-from .services import monthly_income, totals
+from .services import monthly_income, previous_fees, totals
 
 
 class LedgerTests(TestCase):
@@ -18,7 +18,49 @@ class LedgerTests(TestCase):
         self.customer = Client.objects.create(owner=self.user, name="Анна")
         self.order = Order.objects.create(client=self.customer, title="Сайт")
         self.url = f"/orders/{self.order.pk}/"
-        self.data = {"amount": "100", "currency": "USD", "date": localdate()}
+        self.data = {
+            "amount": "100",
+            "currency": "USD",
+            "date": localdate(),
+            "platform": "direct",
+            "fee_percent": "0",
+        }
+
+    @patch("ledger.services.requests.get")
+    def test_platform_fee(self, get):
+        get.return_value.content = b"<ValCurs><Valute><CharCode>USD</CharCode><Value>90</Value><Nominal>1</Nominal></Valute></ValCurs>"
+        self.client.post(
+            self.url + "payment/", dict(self.data, platform="patreon", fee_percent="10")
+        )
+        self.client.post(self.url + "time/", {"date": localdate(), "minutes": 180})
+        self.assertEqual(totals(Order.objects.all())["hourly"], 2700)
+        self.assertEqual(monthly_income(self.user)[-1][1], 8100)
+        self.assertContains(self.client.get(self.url), "Patreon")
+        self.assertContains(
+            self.client.get(self.url + "payment/"), '"patreon": "10.00"'
+        )
+        other = User.objects.create_user("new_user")
+        self.assertEqual(previous_fees(other), {})
+
+    def test_invalid_fees(self):
+        for fee in ("-1", "100.01", "", "0.001"):
+            self.client.post(
+                self.url + "payment/", dict(self.data, currency="RUB", fee_percent=fee)
+            )
+        self.assertFalse(Payment.objects.exists())
+
+    def test_fee_rounding(self):
+        self.client.post(
+            self.url + "payment/",
+            dict(
+                self.data,
+                amount="10.01",
+                currency="RUB",
+                platform="boosty",
+                fee_percent="50",
+            ),
+        )
+        self.assertEqual(Payment.objects.get().rubles, Decimal("5.01"))
 
     def test_partial_payments(self):
         for minutes in (30, 60, 30):

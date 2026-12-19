@@ -1,16 +1,32 @@
+from decimal import Decimal
+
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils.timezone import localdate
 
 from ledger.models import Client, Order, Payment, TimeEntry
+from ledger.services import net_rubles
 
 
 class Command(BaseCommand):
     help = "Создаёт профиль только для просмотра с 12 заказами"
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--fees",
+            action="store_true",
+            help="Обновить пример комиссии в старой демобазе",
+        )
+
     @transaction.atomic
     def handle(self, *args, **options):
+        if options["fees"]:
+            demo = User.objects.get(username="showcase")
+            if demo.has_usable_password() or demo.is_staff:
+                raise CommandError("Это не демонстрационный профиль")
+            self.add_fee_example(demo)
+            return
         if User.objects.filter(username="showcase").exists():
             raise CommandError("Профиль showcase уже существует")
         user = User.objects.create_user("showcase")
@@ -66,3 +82,24 @@ class Command(BaseCommand):
                 rate=1,
                 rubles=amount,
             )
+        self.add_fee_example(user)
+
+    @staticmethod
+    def add_fee_example(user):
+        # Условная комиссия для демонстрации, итог и ставка остаются прежними.
+        payments = Payment.objects.filter(
+            order__client__owner=user,
+            platform="unknown",
+            currency="RUB",
+            rate=1,
+            fee_percent=0,
+        )
+        payments.filter(
+            order__title="Бот для заявок", amount=19000, rubles=19000
+        ).update(
+            platform="boosty",
+            amount=20000,
+            fee_percent=5,
+            rubles=net_rubles(20000, 1, Decimal(5)),
+        )
+        payments.update(platform="direct")

@@ -6,7 +6,9 @@
 {% include 'stats.html' %}
 <div class="columns">
 <section><div class="row"><h2>Оплаты</h2>{% if user.username != 'showcase' %}<a href="{% url 'payment' order.pk %}">＋ Оплата</a>{% endif %}</div>
-{% for p in order.payment_set.all %}<div class="row line"><div>{{ p.date|date:"d.m.Y" }}<span>{{ p.amount }} {{ p.currency }} × {{ p.rate|floatformat:-8 }}</span></div>{{ p.rubles|floatformat:"2g" }} ₽
+{% for p in order.payment_set.all %}<div class="row line"><div>{{ p.date|date:"d.m.Y" }}<span>{{ p.get_platform_display }} · комиссия {{ p.fee_percent|floatformat:-2 }}%</span>
+<span>До комиссии {{ p.amount }} {{ p.currency }} · курс {{ p.rate|floatformat:-8 }}</span></div>
+<div>{{ p.rubles|floatformat:"2g" }} ₽<span>После комиссии</span></div>
 {% if user.username != 'showcase' %}<a class="danger" href="{% url 'remove' 'payment' p.pk %}">Удалить</a>{% endif %}</div>
 {% empty %}<p>Оплат пока нет.</p>{% endfor %}</section>
 <section><div class="row"><h2>Рабочее время</h2>{% if user.username != 'showcase' %}<a href="{% url 'time' order.pk %}">＋ Время</a>{% endif %}</div>

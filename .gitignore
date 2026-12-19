@@ -1,5 +1,6 @@
 *.sqlite3*
 .env*
+!.env.example
 .secret
 .venv/
 venv/

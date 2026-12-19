@@ -23,7 +23,16 @@ class TimeAdmin(admin.ModelAdmin):
 
 @admin.register(Payment)
 class PaymentAdmin(admin.ModelAdmin):
-    list_display = ("order", "date", "amount", "currency", "rate", "rubles")
+    list_display = (
+        "order",
+        "date",
+        "amount",
+        "currency",
+        "platform",
+        "fee_percent",
+        "rate",
+        "rubles",
+    )
     search_fields = ("order__title", "order__client__name")
     readonly_fields = list_display
 

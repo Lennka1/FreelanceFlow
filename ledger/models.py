@@ -62,7 +62,24 @@ class TimeEntry(Entry):
 
 
 class Payment(Entry):
-    amount = models.DecimalField("Сумма", max_digits=12, decimal_places=2)
+    class Platform(models.TextChoices):
+        UNKNOWN = "unknown", "Источник не указан"
+        DIRECT = "direct", "Прямой перевод"
+        PATREON = "patreon", "Patreon"
+        BOOSTY = "boosty", "Boosty"
+        OTHER = "other", "Другое"
+
+    platform = models.CharField(
+        "Источник оплаты", max_length=10, choices=Platform, default=Platform.UNKNOWN
+    )
+    fee_percent = models.DecimalField(
+        "Комиссия, %",
+        max_digits=5,
+        decimal_places=2,
+        default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+    )
+    amount = models.DecimalField("Сумма до комиссии", max_digits=12, decimal_places=2)
     currency = models.CharField(
         "Валюта", max_length=3, choices=[(c, c) for c in ("RUB", "USD", "EUR")]
     )
@@ -71,6 +88,9 @@ class Payment(Entry):
 
     class Meta(Entry.Meta):
         constraints = (
+            models.CheckConstraint(
+                condition=models.Q(fee_percent__range=(0, 100)), name="valid_fee"
+            ),
             models.CheckConstraint(
                 condition=models.Q(amount__gt=0, rate__gt=0), name="positive_payment"
             ),

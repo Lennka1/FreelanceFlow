@@ -45,6 +45,18 @@ def money(value):
     return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
+def net_rubles(amount, rate, fee_percent):
+    return money(amount * (100 - fee_percent) * rate / 100)
+
+
+def previous_fees(user):
+    fees = {}
+    payments = Payment.objects.filter(order__client__owner=user).order_by("-pk")
+    for platform, percent in payments.values_list("platform", "fee_percent"):
+        fees.setdefault(platform, str(percent))
+    return fees
+
+
 def totals(orders):
     # Две отдельные выборки, иначе при JOIN каждый платёж повторится для каждой записи времени.
     rows = list(orders.prefetch_related("payment_set", "timeentry_set"))

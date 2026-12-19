@@ -3,6 +3,21 @@
 <section class="box"><h1>{{ title }}</h1>
 <form method="post">{% csrf_token %}
 {{ form.as_div }}
+{% if form.platform %}
+{{ form.fees|json_script:"fees" }}
+<p id="fee-info" aria-live="polite"></p>
+<script>
+const fees = JSON.parse(document.getElementById("fees").textContent);
+const percent = document.getElementById("id_fee_percent");
+const info = document.getElementById("fee-info");
+document.getElementById("id_platform").addEventListener("change", event => {
+    const saved = fees[event.target.value];
+    percent.value = saved ?? (event.target.value === "direct" ? "0" : "");
+    info.textContent = saved !== undefined ? "Подставлена ваша последняя комиссия. Проверьте её перед сохранением." : "";
+});
+percent.addEventListener("input", () => { info.textContent = ""; });
+</script>
+{% endif %}
 <button>{{ submit }}</button>
 </form>
 {% if request.path == '/login/' %}
