@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 import requests
 from django.contrib.auth.models import User
+from django.core.management import call_command
 from django.test import TestCase
 from django.utils.timezone import localdate
 
@@ -127,6 +128,18 @@ class LedgerTests(TestCase):
         self.assertContains(
             self.client.post(f"/delete/client/{self.customer.pk}/"), "есть заказы"
         )
+
+    def test_demo_currencies(self):
+        call_command("seed_demo")
+        call_command("seed_demo", "--currencies")
+        demo = Order.objects.filter(client__owner__username="showcase")
+        self.assertEqual(demo.count(), 12)
+        order = demo.get(title="Обложка подкаста")
+        self.assertCountEqual(
+            order.payment_set.values_list("currency", flat=True), ["USD", "EUR"]
+        )
+        self.assertEqual(Payment.objects.filter(order__in=demo).count(), 13)
+        self.assertFalse(self.order.payment_set.exists())
 
     def test_exact_client_and_pagination(self):
         other = Client.objects.create(owner=self.user, name="Анна Плюс")

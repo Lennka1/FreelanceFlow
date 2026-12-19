@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 
 from django.contrib.auth.models import User
@@ -14,6 +15,9 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument(
+            "--currencies", action="store_true", help="Добавить валютные примеры в демо"
+        )
+        parser.add_argument(
             "--fees",
             action="store_true",
             help="Обновить пример комиссии в старой демобазе",
@@ -21,11 +25,13 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
-        if options["fees"]:
+        if options["fees"] or options["currencies"]:
             demo = User.objects.get(username="showcase")
-            if demo.has_usable_password() or demo.is_staff:
+            if demo.has_usable_password() or demo.is_staff or demo.is_superuser:
                 raise CommandError("Это не демонстрационный профиль")
             self.add_fee_example(demo)
+            if options["currencies"]:
+                self.add_currencies(demo)
             return
         if User.objects.filter(username="showcase").exists():
             raise CommandError("Профиль showcase уже существует")
@@ -83,6 +89,38 @@ class Command(BaseCommand):
                 rubles=amount,
             )
         self.add_fee_example(user)
+        self.add_currencies(user)
+
+    @staticmethod
+    def add_currencies(user):
+        # Снимки XML_daily на даты платежей позволяют запускать демо без сети.
+        examples = [
+            ("Каталог мебели", 10, "USD", "83.5588", 350, "direct", 2),
+            ("Сайт кофейни", 11, "EUR", "89.6603", 180, "direct", 0),
+            ("Обложка подкаста", 12, "USD", "82.3692", 60, "patreon", 10),
+            ("Обложка подкаста", 12, "EUR", "90.2519", 40, "patreon", 8),
+        ]
+        for title, month, currency, rate, amount, platform, fee in examples:
+            order = Order.objects.get(client__owner=user, title=title)
+            day = date(2026, month, 1)
+            if day > localdate():
+                day = date(2025, 3, 5)
+                rate = {"USD": "89.2448", "EUR": "93.9034"}[currency]
+            if order.payment_set.filter(currency=currency).exists():
+                continue
+            entry = order.payment_set.filter(currency="RUB").first() or Payment(
+                order=order
+            )
+            entry.date = day
+            entry.currency = currency
+            entry.amount = Decimal(amount)
+            entry.rate = Decimal(rate)
+            entry.platform = platform
+            entry.fee_percent = Decimal(fee)
+            entry.rubles = net_rubles(entry.amount, entry.rate, entry.fee_percent)
+            entry.full_clean()
+            entry.save()
+            order.timeentry_set.update(date=day)
 
     @staticmethod
     def add_fee_example(user):
