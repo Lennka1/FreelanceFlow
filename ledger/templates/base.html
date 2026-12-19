@@ -1,0 +1,22 @@
+{% load static %}
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FreelanceFlow · Учёт заказов</title>
+<link rel="stylesheet" href="{% static 'flow.css' %}">
+</head><body>
+<header><nav>
+<a class="logo" href="{% url 'home' %}"><i>F</i>FreelanceFlow</a>
+{% if user.is_authenticated %}
+<div class="tabs">
+<a href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>Обзор</a>
+<a href="/orders/" {% if '/orders/' in request.path %}aria-current="page"{% endif %}>Заказы</a>
+<a href="/clients/" {% if '/clients/' in request.path %}aria-current="page"{% endif %}>Клиенты</a>
+</div>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}{{ user.username|truncatechars:16 }} · <button class="link">Выйти</button></form>
+{% endif %}
+</nav></header>
+<main>
+{% if user.username == 'showcase' %}<p class="notice">Демо · Данные доступны только для просмотра. <a href="/signup/">Создать свой аккаунт →</a></p>{% endif %}
+{% block content %}{% endblock %}
+</main></body></html>

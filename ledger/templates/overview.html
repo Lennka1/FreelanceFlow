@@ -1,0 +1,28 @@
+{% extends 'base.html' %}{% load display %}
+{% block content %}
+<div class="row"><h1>{% if full %}Заказы{% else %}Обзор{% endif %}</h1>
+{% if user.username != 'showcase' %}<a class="btn" href="/orders/new/">＋ Новый заказ</a>{% endif %}</div>
+{% if full %}
+<form class="filter">{{ form.q }}{{ form.status }}<button>Найти</button><a href="/orders/">Сбросить</a></form>
+{% else %}
+<p>За всё время</p>
+{% include 'stats.html' %}
+<section>
+<div class="row"><h2>Поступления, ₽</h2><span>6 месяцев</span></div>
+<div class="chart">{% for month,amount,height in chart %}
+<div><small>{{ amount|floatformat:"-2g" }}</small><div class="bar" style="height:{{ height }}%"></div>{{ month|date:"M" }}</div>
+{% endfor %}</div>
+</section>
+<div class="row"><h2>Последние заказы</h2><a href="/orders/">Все заказы →</a></div>
+{% endif %}
+<section class="list">
+{% for o in orders %}
+<a class="item" href="{% url 'detail' o.pk %}">
+<div>{{ o.title }}<span>{{ o.client }}</span></div>
+<b class="{{ o.status }}">{{ o.get_status_display }}</b>
+<div>{{ o.minutes|duration }}</div>
+<div>{{ o.income|floatformat:"-2g" }} ₽<span>{{ o.hourly|floatformat:"-2g"|default:"—" }} ₽/ч</span></div>
+</a>
+{% empty %}<p>{% if full %}Заказов не найдено.{% else %}Пока нет заказов. <a href="/clients/new/">Добавить клиента →</a>{% endif %}</p>{% endfor %}
+</section>
+{% endblock %}

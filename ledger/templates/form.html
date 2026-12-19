@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="box"><h1>{{ title }}</h1>
+<form method="post">{% csrf_token %}
+{{ form.as_div }}
+<button>{{ submit }}</button>
+</form>
+{% if request.path == '/login/' %}
+<p>Первый раз здесь? <a href="/signup/">Зарегистрироваться</a></p>
+<form action="/demo/" method="post">{% csrf_token %}<button class="secondary">Открыть демо с заказами →</button></form>
+{% elif request.path == '/signup/' %}<p><a href="/login/">Войти в свой аккаунт</a></p>{% else %}<p><a href="/">К обзору</a></p>{% endif %}
+</section>
+{% endblock %}

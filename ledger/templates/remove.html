@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% block content %}
+<section class="box"><h1>Удалить запись?</h1>
+{% if error %}<p>{{ error }}</p>{% else %}
+<p>{% if kind == 'order' %}«{{ obj }}» вместе со всеми оплатами и временем{% elif kind == 'payment' %}{{ obj.amount }} {{ obj.currency }} от {{ obj.date }}{% elif kind == 'time' %}{{ obj.minutes }} мин за {{ obj.date }}{% else %}{{ obj }}{% endif %}</p>
+<form method="post">{% csrf_token %}<button>Подтвердить удаление</button></form>{% endif %}
+<p><a href="/">Отмена</a></p></section>{% endblock %}

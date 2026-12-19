@@ -1,9 +1,11 @@
 from django.contrib import admin
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
+
 from ledger import views
 
 urlpatterns = [
+    path("demo/", views.demo, name="demo"),
     path("admin/", admin.site.urls),
     path(
         "login/",

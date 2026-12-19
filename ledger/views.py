@@ -1,3 +1,31 @@
+from functools import wraps
+
+from django.contrib.auth.models import User
+from django.views.decorators.http import require_POST
+
+
+@require_POST
+def demo(request):
+    user = get_object_or_404(
+        User, username="showcase", is_staff=False, is_superuser=False, is_active=True
+    )
+    if user.has_usable_password():
+        raise Http404
+    login(request, user)
+    return redirect("home")
+
+
+def writable(view):
+    @wraps(view)
+    @login_required
+    def check(request, *args, **kwargs):
+        if request.user.username == "showcase":
+            return redirect("home")
+        return view(request, *args, **kwargs)
+
+    return check
+
+
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
@@ -6,6 +34,7 @@ from django.db.models import Count
 from django.db.models.deletion import ProtectedError
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+
 from .forms import ClientForm, OrderForm, PaymentForm, SearchForm, TimeForm
 from .models import Client, Order, Payment, TimeEntry
 from .services import monthly_income, totals
@@ -65,7 +94,7 @@ def clients(request):
     return render(request, "clients.html", {"clients": clients})
 
 
-@login_required
+@writable
 def client_edit(request, pk=None):
     client = (
         get_object_or_404(Client, owner=request.user, pk=pk)
@@ -79,7 +108,7 @@ def client_edit(request, pk=None):
     return form_page(request, form, "Изменить клиента" if pk else "Новый клиент")
 
 
-@login_required
+@writable
 def order_edit(request, pk=None):
     if not Client.objects.filter(owner=request.user).exists() and not pk:
         return redirect("client_new")
@@ -98,7 +127,7 @@ def detail(request, pk):
     return render(request, "detail.html", dict(data, order=data["orders"][0]))
 
 
-@login_required
+@writable
 def add_entry(request, pk, payment=False):
     order = get_object_or_404(owned(request.user), pk=pk)
     form_class = PaymentForm if payment else TimeForm
@@ -117,7 +146,7 @@ def add_entry(request, pk, payment=False):
     return form_page(request, form, f"{title} · {order.title}")
 
 
-@login_required
+@writable
 def remove(request, kind, pk):
     orders = owned(request.user)
     sources = {

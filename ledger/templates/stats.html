@@ -1,0 +1,6 @@
+{% load display %}<div class="stats">
+<section><span>Получено</span><strong>{{ income|floatformat:"2g" }} ₽</strong></section>
+<section><span>Время работы</span><strong>{{ minutes|duration }}</strong></section>
+<section><span>Ставка за час</span><strong>{{ hourly|floatformat:"2g"|default:"—" }}{% if hourly != None %} ₽{% endif %}</strong></section>
+</div>
+
