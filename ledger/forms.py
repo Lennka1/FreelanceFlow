@@ -8,7 +8,10 @@ from .services import exchange_rate, money
 class ClientForm(forms.ModelForm):
     class Meta:
         model = Client
-        fields = ["name", "contact"]
+        fields = (
+            "name",
+            "contact",
+        )
 
     def clean_name(self):
         name = self.cleaned_data["name"]
@@ -24,7 +27,11 @@ class ClientForm(forms.ModelForm):
 class OrderForm(forms.ModelForm):
     class Meta:
         model = Order
-        fields = ["title", "client", "status"]
+        fields = (
+            "title",
+            "client",
+            "status",
+        )
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
@@ -55,13 +62,20 @@ class EntryForm(forms.ModelForm):
 class TimeForm(EntryForm):
     class Meta:
         model = TimeEntry
-        fields = ["date", "minutes"]
+        fields = (
+            "date",
+            "minutes",
+        )
 
 
 class PaymentForm(EntryForm):
     class Meta:
         model = Payment
-        fields = ["date", "amount", "currency"]
+        fields = (
+            "date",
+            "amount",
+            "currency",
+        )
 
     def clean_amount(self):
         amount = self.cleaned_data["amount"]

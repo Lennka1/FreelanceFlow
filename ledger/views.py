@@ -47,7 +47,9 @@ def owned(user):
 
 
 def form_page(request, form, title, submit="Сохранить"):
-    return render(request, "form.html", dict(form=form, title=title, submit=submit))
+    return render(
+        request, "form.html", {"form": form, "title": title, "submit": submit}
+    )
 
 
 def signup(request):
@@ -166,4 +168,4 @@ def remove(request, kind, pk):
             if kind in ("payment", "time"):
                 return redirect("detail", pk=obj.order_id)
             return redirect("clients" if kind == "client" else "orders")
-    return render(request, "remove.html", dict(obj=obj, kind=kind, error=error))
+    return render(request, "remove.html", {"obj": obj, "kind": kind, "error": error})

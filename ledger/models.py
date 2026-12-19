@@ -10,10 +10,10 @@ class Client(models.Model):
     contact = models.CharField("Контакт", max_length=120, blank=True)
 
     class Meta:
-        ordering = ["name"]
-        constraints = [
-            models.UniqueConstraint(fields=["owner", "name"], name="unique_client")
-        ]
+        ordering = ("name",)
+        constraints = (
+            models.UniqueConstraint(fields=["owner", "name"], name="unique_client"),
+        )
 
     def __str__(self):
         return self.name
@@ -43,7 +43,10 @@ class Entry(models.Model):
 
     class Meta:
         abstract = True
-        ordering = ["-date", "-pk"]
+        ordering = (
+            "-date",
+            "-pk",
+        )
 
 
 class TimeEntry(Entry):
@@ -52,11 +55,11 @@ class TimeEntry(Entry):
     )
 
     class Meta(Entry.Meta):
-        constraints = [
+        constraints = (
             models.CheckConstraint(
                 condition=models.Q(minutes__range=(1, 1440)), name="valid_minutes"
-            )
-        ]
+            ),
+        )
 
 
 class Payment(Entry):
@@ -68,8 +71,8 @@ class Payment(Entry):
     rubles = models.DecimalField(max_digits=19, decimal_places=2, editable=False)
 
     class Meta(Entry.Meta):
-        constraints = [
+        constraints = (
             models.CheckConstraint(
                 condition=models.Q(amount__gt=0, rate__gt=0), name="positive_payment"
-            )
-        ]
+            ),
+        )

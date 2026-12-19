@@ -58,12 +58,12 @@ def totals(orders):
         )
         income += order.income
         minutes += order.minutes
-    return dict(
-        orders=rows,
-        income=income,
-        minutes=minutes,
-        hourly=money(income * 60 / minutes) if minutes else None,
-    )
+    return {
+        "orders": rows,
+        "income": income,
+        "minutes": minutes,
+        "hourly": money(income * 60 / minutes) if minutes else None,
+    }
 
 
 def monthly_income(user):
