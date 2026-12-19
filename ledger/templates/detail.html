@@ -23,7 +23,7 @@
                 <div class="amount">{{ p.rubles|floatformat:"2g" }} ₽<span>После комиссии</span></div>
             </div>
             <p>{{ p.amount|floatformat:"2g" }} {{ p.currency }} · комиссия {{ p.fee_percent|floatformat:-2 }}%
-                {% if p.currency != "RUB" %} · курс {{ p.rate|floatformat:-8 }} ₽{% endif %}
+                {% if p.currency != "RUB" %} · курс {{ p.rate|floatformat:-4 }} ₽{% endif %}
             </p>
             {% if user.username != 'showcase' %}
             <div class="actions">

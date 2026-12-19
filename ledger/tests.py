@@ -1,9 +1,10 @@
 from datetime import timedelta
 from decimal import Decimal
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import requests
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.core.management import call_command
 from django.test import TestCase
 from django.utils.timezone import localdate
@@ -14,6 +15,8 @@ from .services import monthly_income, previous_fees, totals
 
 class LedgerTests(TestCase):
     def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
         self.user = User.objects.create_user("test_user")
         self.client.force_login(self.user)
         self.customer = Client.objects.create(owner=self.user, name="Анна")
@@ -239,6 +242,33 @@ class LedgerTests(TestCase):
             "fee_percent": "1",
         }
         self.assertContains(self.client.post("/calculator/", data), "Не удалось")
+
+    @patch("ledger.services.requests.get")
+    def test_fallback_checks_date_and_caches(self, get):
+        today = localdate()
+
+        def daily(date):
+            return Mock(
+                content=f'<ValCurs Date="{date:%d.%m.%Y}"><Valute><CharCode>USD</CharCode><Value>80</Value><Nominal>1</Nominal></Valute></ValCurs>'.encode()
+            )
+
+        get.side_effect = [
+            requests.Timeout,
+            daily(today + timedelta(days=1)),
+            daily(today),
+        ]
+        self.client.post(self.url + "payment/", self.data)
+        self.client.post(self.url + "payment/", self.data)
+        self.assertEqual(get.call_count, 3)
+        self.assertEqual(Payment.objects.filter(rubles=8000).count(), 2)
+
+    @patch("ledger.services.requests.get", side_effect=requests.Timeout)
+    def test_old_payment_never_uses_current_feed(self, get):
+        self.client.post(
+            self.url + "payment/", dict(self.data, date=localdate() - timedelta(days=7))
+        )
+        get.assert_called_once()
+        self.assertFalse(Payment.objects.exists())
 
     def test_goal_comparison_and_reset(self):
         self.client.post("/goal/", {"hourly": "1500"})

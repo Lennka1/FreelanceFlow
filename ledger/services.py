@@ -4,6 +4,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 import requests
 from defusedxml.common import DefusedXmlException
 from defusedxml.ElementTree import ParseError, fromstring
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db.models import Q, Sum
 from django.db.models.functions import TruncMonth
@@ -12,34 +13,56 @@ from django.utils.timezone import localdate
 from .models import Payment, RateGoal, TimeEntry
 
 
+def read_rates(url, params, day):
+    response = requests.get(url, params=params, timeout=(3, 4))
+    response.raise_for_status()
+    root = fromstring(response.content)
+    # Запрос без параметров может вернуть уже опубликованный курс на завтра.
+    if params is None and root.get("Date") != day.strftime("%d.%m.%Y"):
+        raise ValueError("Курс относится к другой дате")
+    rates = {}
+    for row in root.findall("Valute"):
+        code = row.findtext("CharCode")
+        if code not in ("USD", "EUR"):
+            continue
+        value = Decimal(row.findtext("Value", "").replace(",", "."))
+        nominal = int(row.findtext("Nominal", "0"))
+        if nominal > 0 and value.is_finite() and value > 0:
+            rates[code] = value / nominal
+    return rates
+
+
 def exchange_rate(currency, day):
     if currency == "RUB":
         return Decimal(1)
-    try:
-        response = requests.get(
-            "https://www.cbr.ru/scripts/XML_daily.asp",
-            params={"date_req": day.strftime("%d/%m/%Y")},
-            timeout=5,
+    key = f"cbr:{day.isoformat()}"
+    rates = cache.get(key, {})
+    if currency in rates:
+        return rates[currency]
+
+    official = "https://www.cbr.ru/scripts/XML_daily.asp"
+    sources = [(official, {"date_req": day.strftime("%d/%m/%Y")})]
+    if day == localdate():
+        sources.extend(
+            [(official, None), ("https://www.cbr-xml-daily.ru/daily.xml", None)]
         )
-        response.raise_for_status()
-        root = fromstring(response.content)
-        for row in root.findall("Valute"):
-            if row.findtext("CharCode") == currency:
-                value = Decimal(row.findtext("Value", "").replace(",", "."))
-                nominal = int(row.findtext("Nominal", "0"))
-                if nominal > 0 and value.is_finite() and value > 0:
-                    return value / nominal
-    except (
-        requests.RequestException,
-        ParseError,
-        DefusedXmlException,
-        InvalidOperation,
-        ValueError,
-    ) as error:
-        raise ValidationError(
-            "Не удалось получить курс ЦБ. Повторите попытку позже."
-        ) from error
-    raise ValidationError("На эту дату нет курса выбранной валюты.")
+    for url, params in sources:
+        try:
+            rates = read_rates(url, params, day)
+        except (
+            requests.RequestException,
+            ParseError,
+            DefusedXmlException,
+            InvalidOperation,
+            ValueError,
+        ):
+            continue
+        if currency in rates:
+            cache.set(key, rates, timeout=3600)
+            return rates[currency]
+    raise ValidationError(
+        "Не удалось получить курс ЦБ на эту дату. Проверьте дату или повторите попытку позже."
+    )
 
 
 def money(value):

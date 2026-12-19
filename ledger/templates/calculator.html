@@ -20,7 +20,7 @@
         <div class="row line">Комиссия <div>{{ result.fees|floatformat:"2g" }} ₽</div></div>
         <div class="row line">Вы получите <div>{{ result.net|floatformat:"2g" }} ₽</div></div>
         {% if result.currency != "RUB" %}
-        <p>Курс ЦБ на {{ result.date|date:"d.m.Y" }} — {{ result.rate|floatformat:-8 }} ₽ за 1 {{ result.currency }}. В день оплаты курс может измениться.</p>
+        <p>Курс ЦБ на {{ result.date|date:"d.m.Y" }} — {{ result.rate|floatformat:-4 }} ₽ за 1 {{ result.currency }}. В день оплаты курс может измениться.</p>
         {% endif %}
         <p>Цена округлена вверх до сотых. Расчёт не записан в доходы.</p>
         {% else %}
