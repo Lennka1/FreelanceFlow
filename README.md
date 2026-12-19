@@ -1,6 +1,6 @@
 # FreelanceFlow
 
-[Открыть сайт на PythonAnywhere](https://lennyda.pythonanywhere.com/) · [Техническое задание](TZ.md) · [Как устроены расчёты](GUIDE.md)
+[Открыть сайт на PythonAnywhere](https://lennyda.pythonanywhere.com/) · [Репозиторий на GitHub](https://github.com/Lennka1/FreelanceFlow) · [Техническое задание](TZ.md) · [Как устроены расчёты](GUIDE.md)
 
 FreelanceFlow помогает фрилансеру сравнить заказы по заработку за час. Сервис вычитает комиссию площадки, переводит оплату в рубли по курсу Банка России на дату поступления и делит полученную сумму на время работы. Аванс и окончательный расчёт можно записать отдельно, даже если они пришли в разных валютах.
 
@@ -51,21 +51,8 @@ FreelanceFlow помогает фрилансеру сравнить заказ�
 
 ### 1. Клонируйте репозиторий
 
-Скопируйте HTTPS-адрес из меню **Code** на странице репозитория. При запуске команды вставьте адрес по запросу.
-
-Windows PowerShell
-
-```powershell
-$repo = Read-Host "URL репозитория"
-git clone $repo FreelanceFlow
-cd FreelanceFlow
-```
-
-Linux или macOS (Bash)
-
 ```bash
-read -r -p "URL репозитория: " repo
-git clone "$repo" FreelanceFlow
+git clone https://github.com/Lennka1/FreelanceFlow.git
 cd FreelanceFlow
 ```
 
