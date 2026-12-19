@@ -12,6 +12,8 @@
 <a href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>Обзор</a>
 <a href="/orders/" {% if '/orders/' in request.path %}aria-current="page"{% endif %}>Заказы</a>
 <a href="/clients/" {% if '/clients/' in request.path %}aria-current="page"{% endif %}>Клиенты</a>
+<a href="/analytics/" {% if request.path == '/analytics/' %}aria-current="page"{% endif %}>Аналитика</a>
+<a href="/calculator/" {% if request.path == '/calculator/' %}aria-current="page"{% endif %}>Калькулятор</a>
 </div>
 <form method="post" action="{% url 'logout' %}">{% csrf_token %}{{ user.username|truncatechars:16 }} · <button class="link">Выйти</button></form>
 {% endif %}

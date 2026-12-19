@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import ClassVar
 
 from django import forms
@@ -119,3 +120,56 @@ class PaymentForm(EntryForm):
         if not payment.pk or {"currency", "date"}.intersection(self.changed_data):
             payment.rate = exchange_rate(payment.currency, payment.date)
         payment.rubles = net_rubles(payment.amount, payment.rate, payment.fee_percent)
+
+
+class PeriodForm(forms.Form):
+    period = forms.TypedChoiceField(
+        label="Период",
+        choices=[
+            (0, "Всё время"),
+            (1, "Текущий месяц"),
+            (3, "3 месяца"),
+            (6, "6 месяцев"),
+        ],
+        coerce=int,
+        initial=0,
+        widget=forms.Select(attrs={"aria-label": "Период"}),
+    )
+
+
+class QuoteForm(forms.Form):
+    hourly = forms.DecimalField(
+        label="Желаемая ставка, ₽/ч",
+        min_value=Decimal("0.01"),
+        decimal_places=2,
+        max_digits=9,
+        initial=2000,
+    )
+    hours = forms.DecimalField(
+        label="Часы работы",
+        min_value=Decimal("0.01"),
+        decimal_places=2,
+        max_digits=6,
+        initial=20,
+    )
+    currency = forms.ChoiceField(
+        label="Валюта счёта", choices=Payment._meta.get_field("currency").choices
+    )
+    fee_percent = forms.DecimalField(
+        label="Комиссия, %",
+        min_value=Decimal(0),
+        max_value=Decimal("99.99"),
+        decimal_places=2,
+        initial=0,
+    )
+    date = forms.DateField(
+        label="Дата курса",
+        initial=localdate,
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+    )
+
+    def clean_date(self):
+        day = self.cleaned_data["date"]
+        if day > localdate():
+            raise forms.ValidationError("Укажите сегодняшнюю или прошедшую дату.")
+        return day

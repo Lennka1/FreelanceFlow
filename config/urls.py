@@ -5,6 +5,8 @@ from django.urls import path
 from ledger import views
 
 urlpatterns = [
+    path("analytics/", views.analytics, name="analytics"),
+    path("calculator/", views.calculator, name="calculator"),
     path("demo/", views.demo, name="demo"),
     path("admin/", admin.site.urls),
     path(

@@ -13,8 +13,17 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from .forms import ClientForm, OrderForm, PaymentForm, SearchForm, TimeForm
+from .forms import (
+    ClientForm,
+    OrderForm,
+    PaymentForm,
+    PeriodForm,
+    QuoteForm,
+    SearchForm,
+    TimeForm,
+)
 from .models import Client, Order, Payment, TimeEntry
+from .reports import quote, report
 from .services import filter_orders, monthly_income, summary, totals
 
 
@@ -193,3 +202,24 @@ def remove(request, kind, pk):
                 return redirect("detail", pk=obj.order_id)
             return redirect("clients" if kind == "client" else "orders")
     return render(request, "remove.html", {"obj": obj, "kind": kind, "error": error})
+
+
+@login_required
+def analytics(request):
+    form = PeriodForm(request.GET or {"period": "0"})
+    months = form.cleaned_data["period"] if form.is_valid() else 0
+    return render(
+        request, "analytics.html", dict(report(owned(request.user), months), form=form)
+    )
+
+
+@login_required
+def calculator(request):
+    form = QuoteForm(request.POST if request.method == "POST" else None)
+    result = None
+    if form.is_valid():
+        try:
+            result = quote(**form.cleaned_data)
+        except ValidationError as error:
+            form.add_error(None, error)
+    return render(request, "calculator.html", {"form": form, "result": result})

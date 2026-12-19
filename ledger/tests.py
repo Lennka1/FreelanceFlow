@@ -177,3 +177,52 @@ class LedgerTests(TestCase):
         self.assertEqual(
             self.client.get(self.url + f"payment/{p.pk}/").status_code, 404
         )
+
+    def test_report_period_and_net_income(self):
+        today = localdate()
+        previous = today.replace(day=1) - timedelta(days=1)
+        for day in [today, previous]:
+            self.client.post(
+                self.url + "payment/",
+                dict(self.data, date=day, currency="RUB", fee_percent=10),
+            )
+        self.client.post(self.url + "time/", {"minutes": 120, "date": today})
+        month = self.client.get("/analytics/?period=1").context
+        self.assertEqual(month["total"].gross, 100)
+        self.assertEqual(month["total"].fees, 10)
+        self.assertEqual(month["ranked"][0].hourly, 45)
+        self.assertEqual(self.client.get("/analytics/").context["total"].net, 180)
+        self.client.force_login(User.objects.create_user("empty"))
+        self.assertContains(self.client.get("/analytics/"), "не было оплат")
+
+    @patch("ledger.services.requests.get")
+    def test_quote_rounds_up_and_does_not_save(self, get):
+        get.return_value.content = b"<ValCurs><Valute><CharCode>USD</CharCode><Value>90</Value><Nominal>1</Nominal></Valute></ValCurs>"
+        data = {
+            "date": localdate(),
+            "currency": "USD",
+            "hours": "20",
+            "hourly": "2000",
+            "fee_percent": "10",
+        }
+        result = self.client.post("/calculator/", data).context["result"]
+        self.assertEqual(result["price"], Decimal("493.83"))
+        self.assertGreaterEqual(result["net"], 40000)
+        self.assertIsNone(
+            self.client.post("/calculator/", dict(data, fee_percent=100)).context[
+                "result"
+            ]
+        )
+        self.assertFalse(Payment.objects.exists())
+        get.assert_called_once()
+
+    @patch("ledger.services.requests.get", side_effect=requests.Timeout)
+    def test_calculator_timeout(self, get):
+        data = {
+            "date": localdate(),
+            "currency": "EUR",
+            "hours": "2",
+            "hourly": "200",
+            "fee_percent": "1",
+        }
+        self.assertContains(self.client.post("/calculator/", data), "Не удалось")

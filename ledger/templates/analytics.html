@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load display %}
+{% block content %}
+<div class="row">
+    <h1>Аналитика</h1>
+    <form class="row period">
+        {{ form.period }}
+        <button>Показать</button>
+    </form>
+</div>
+{{ form.errors }}
+<p>{% if start %}С {{ start|date:"d.m.Y" }} по сегодня{% else %}За всё время{% endif %} · по датам оплат и записей времени</p>
+<div class="stats">
+    <section><span>После комиссий</span><strong>{{ total.net|floatformat:"2g" }} ₽</strong></section>
+    <section><span>Начислено</span><strong>{{ total.gross|floatformat:"2g" }} ₽</strong></section>
+    <section><span>Удержано</span><strong>{{ total.fees|floatformat:"2g" }} ₽</strong></section>
+</div>
+<section>
+    <h2>Комиссии по площадкам</h2>
+    {% if platforms %}
+    <div class="report head"><div>Источник</div><div>Начислено</div><div>Комиссия</div><div>Получено</div></div>
+    {% for name, row in platforms.items %}
+    <div class="report">
+        <div>{{ name }}</div>
+        <div data-label="Начислено">{{ row.gross|floatformat:"2g" }} ₽</div>
+        <div data-label="Комиссия">{{ row.fees|floatformat:"2g" }} ₽</div>
+        <div data-label="Получено">{{ row.net|floatformat:"2g" }} ₽</div>
+    </div>
+    {% endfor %}
+    {% else %}<p>В этом периоде не было оплат.</p>{% endif %}
+</section>
+<section>
+    <h2>Клиенты по ставке за час</h2>
+    <p>Платёж и работа по одному заказу могут попасть в разные месяцы. Для сравнения за весь срок выберите «Всё время».</p>
+    {% if ranked %}
+    <div class="report head"><div>Клиент</div><div>Получено</div><div>Время</div><div>Ставка</div></div>
+    {% for row in ranked %}
+    <div class="report">
+        <div>
+            <a href="/orders/?client={{ row.client.pk }}">{{ row.client }}</a>
+            {% if row.missing %}<span class="caution">Есть оплата без времени в периоде</span>{% endif %}
+        </div>
+        <div data-label="Получено">{{ row.income|floatformat:"2g" }} ₽</div>
+        <div data-label="Время">{{ row.minutes|duration }}</div>
+        <div data-label="Ставка">{% if row.hourly != None %}{{ row.hourly|floatformat:"2g" }} ₽/ч{% else %}—{% endif %}</div>
+    </div>
+    {% endfor %}
+    {% else %}<p>Пока нет записей за этот период.</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Калькулятор цены</h1>
+<p>Узнайте, сколько запросить у заказчика, чтобы получить желаемую ставку после комиссии.</p>
+<div class="columns">
+    <section class="quote-form">
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_div }}
+            <button>Рассчитать цену</button>
+        </form>
+    </section>
+    <section class="estimate">
+        {% if result %}
+        <div class="price">
+            <span>Цена для заказчика</span>
+            <strong>{{ result.price|floatformat:"2g" }} {{ result.currency }}</strong>
+        </div>
+        <div class="row line">Желаемый доход <div>{{ result.target|floatformat:"2g" }} ₽</div></div>
+        <div class="row line">Комиссия <div>{{ result.fees|floatformat:"2g" }} ₽</div></div>
+        <div class="row line">Вы получите <div>{{ result.net|floatformat:"2g" }} ₽</div></div>
+        {% if result.currency != "RUB" %}
+        <p>Курс ЦБ на {{ result.date|date:"d.m.Y" }} — {{ result.rate|floatformat:-8 }} ₽ за 1 {{ result.currency }}. В день оплаты курс может измениться.</p>
+        {% endif %}
+        <p>Цена округлена вверх до сотых. Расчёт не записан в доходы.</p>
+        {% else %}
+        <h2>Как считается цена</h2>
+        <p>Умножаем ставку на часы, затем делим на долю, которая останется после комиссии, и на курс валюты.</p>
+        <div class="example">
+            <span>Пример расчёта</span>
+            <strong>10 000 ₽</strong>
+            <p>При ставке 1 800 ₽/ч за 5 часов нужно получить 9 000 ₽. Если площадка удержит 10%, выставьте счёт на 10 000 ₽.</p>
+        </div>
+        <p>Укажите комиссию из своего тарифа. Фиксированные сборы и налоги в расчёт не входят.</p>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
