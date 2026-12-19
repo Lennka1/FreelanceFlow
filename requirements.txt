@@ -1,0 +1,5 @@
+Django>=5.2.12,<5.3
+requests>=2.32.5,<3
+defusedxml==0.7.1
+whitenoise>=6.9,<7
+waitress>=3.0.2,<4
