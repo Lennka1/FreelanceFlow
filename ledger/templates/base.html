@@ -17,6 +17,7 @@
 {% endif %}
 </nav></header>
 <main>
+{% for message in messages %}<p role="status" class="flash">{{ message }}</p>{% endfor %}
 {% if user.username == 'showcase' %}<p class="notice">Демо · Данные доступны только для просмотра. <a href="/signup/">Создать свой аккаунт →</a></p>{% endif %}
 {% block content %}{% endblock %}
 </main></body></html>

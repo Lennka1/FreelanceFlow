@@ -9,11 +9,11 @@
 {% for p in order.payment_set.all %}<div class="row line"><div>{{ p.date|date:"d.m.Y" }}<span>{{ p.get_platform_display }} · комиссия {{ p.fee_percent|floatformat:-2 }}%</span>
 <span>До комиссии {{ p.amount }} {{ p.currency }} · курс {{ p.rate|floatformat:-8 }}</span></div>
 <div>{{ p.rubles|floatformat:"2g" }} ₽<span>После комиссии</span></div>
-{% if user.username != 'showcase' %}<a class="danger" href="{% url 'remove' 'payment' p.pk %}">Удалить</a>{% endif %}</div>
+{% if user.username != 'showcase' %}<a href="{% url 'payment_edit' order.pk p.pk %}">Изменить</a><a class="danger" href="{% url 'remove' 'payment' p.pk %}">Удалить</a>{% endif %}</div>
 {% empty %}<p>Оплат пока нет.</p>{% endfor %}</section>
 <section><div class="row"><h2>Рабочее время</h2>{% if user.username != 'showcase' %}<a href="{% url 'time' order.pk %}">＋ Время</a>{% endif %}</div>
 {% for t in order.timeentry_set.all %}<div class="row line">{{ t.date|date:"d.m.Y" }} <div>{{ t.minutes }} мин</div>
-{% if user.username != 'showcase' %}<a class="danger" href="{% url 'remove' 'time' t.pk %}">Удалить</a>{% endif %}</div>
+{% if user.username != 'showcase' %}<a href="{% url 'time_edit' order.pk t.pk %}">Изменить</a><a class="danger" href="{% url 'remove' 'time' t.pk %}">Удалить</a>{% endif %}</div>
 {% empty %}<p>Добавьте время для расчёта ставки.</p>{% endfor %}</section>
 </div>
 {% if user.username != 'showcase' %}<a class="danger" href="{% url 'remove' 'order' order.pk %}">Удалить заказ</a>{% endif %}

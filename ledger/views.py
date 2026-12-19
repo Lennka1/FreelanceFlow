@@ -1,10 +1,12 @@
 from functools import wraps
 
+from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.db.models import Count
 from django.db.models.deletion import ProtectedError
 from django.http import Http404
@@ -13,7 +15,7 @@ from django.views.decorators.http import require_POST
 
 from .forms import ClientForm, OrderForm, PaymentForm, SearchForm, TimeForm
 from .models import Client, Order, Payment, TimeEntry
-from .services import monthly_income, totals
+from .services import filter_orders, monthly_income, summary, totals
 
 
 @require_POST
@@ -61,27 +63,25 @@ def signup(request):
 
 
 @login_required
-def overview(request, full=False):
+def overview(request):
     orders = owned(request.user)
-    form = SearchForm(request.GET)
-    if full and form.is_valid():
-        status = form.cleaned_data["status"]
-        if status:
-            orders = orders.filter(status=status)
-        # SQLite не учитывает регистр кириллицы в LIKE корректно.
-        query = form.cleaned_data["q"].casefold()
-        if query:
-            ids = [
-                o.pk
-                for o in orders
-                if query in o.title.casefold() or query in o.client.name.casefold()
-            ]
-            orders = orders.filter(pk__in=ids)
-    data = totals(orders)
-    if not full:
-        data["chart"] = monthly_income(request.user)
-        data["orders"] = data["orders"][:5]
-    return render(request, "overview.html", dict(data, full=full, form=form))
+    data = summary(orders)
+    data["orders"] = totals(orders[:5])["orders"]
+    data["chart"] = monthly_income(request.user)
+    return render(request, "overview.html", data)
+
+
+@login_required
+def order_list(request):
+    orders = owned(request.user)
+    form = SearchForm(request.GET, user=request.user)
+    if form.is_valid():
+        orders = filter_orders(orders, form.cleaned_data)
+    else:
+        orders = orders.none()
+    page = Paginator(orders, 10).get_page(request.GET.get("page"))
+    data = totals(page.object_list)
+    return render(request, "overview.html", dict(data, full=True, form=form, page=page))
 
 
 @login_required
@@ -95,7 +95,7 @@ def clients(request):
 
 
 @writable
-def client_edit(request, pk=None):
+def client_edit(request, pk=None, first=False):
     client = (
         get_object_or_404(Client, owner=request.user, pk=pk)
         if pk
@@ -103,18 +103,29 @@ def client_edit(request, pk=None):
     )
     form = ClientForm(request.POST or None, instance=client)
     if form.is_valid():
-        form.save()
+        client = form.save()
+        messages.success(request, "Клиент сохранён")
+        if first:
+            return redirect("order_for", client_id=client.pk)
         return redirect("clients")
     return form_page(request, form, "Изменить клиента" if pk else "Новый клиент")
 
 
 @writable
-def order_edit(request, pk=None):
+def order_edit(request, pk=None, client_id=None):
     if not Client.objects.filter(owner=request.user).exists() and not pk:
-        return redirect("client_new")
+        return redirect("first_client")
     order = get_object_or_404(owned(request.user), pk=pk) if pk else None
-    form = OrderForm(request.POST or None, instance=order, user=request.user)
+    form = OrderForm(
+        request.POST or None,
+        instance=order,
+        user=request.user,
+        initial={"client": get_object_or_404(Client, owner=request.user, pk=client_id)}
+        if client_id
+        else {},
+    )
     if form.is_valid():
+        messages.success(request, "Заказ сохранён")
         return redirect("detail", pk=form.save().pk)
     return form_page(request, form, "Изменить заказ" if pk else "Новый заказ")
 
@@ -128,12 +139,21 @@ def detail(request, pk):
 
 
 @writable
-def add_entry(request, pk, payment=False):
+def edit_entry(request, pk, payment=False, entry_id=None):
     order = get_object_or_404(owned(request.user), pk=pk)
     data = request.POST if request.method == "POST" else None
-    form = PaymentForm(data, user=request.user) if payment else TimeForm(data)
+    model = Payment if payment else TimeEntry
+    entry = (
+        get_object_or_404(model, order=order, pk=entry_id)
+        if entry_id
+        else model(order=order)
+    )
+    form = (
+        PaymentForm(data, user=request.user, instance=entry)
+        if payment
+        else TimeForm(data, instance=entry)
+    )
     if form.is_valid():
-        form.instance.order = order
         try:
             if payment:
                 form.prepare()
@@ -141,8 +161,11 @@ def add_entry(request, pk, payment=False):
             form.add_error(None, error)
         else:
             form.save()
+            messages.success(request, "Запись сохранена")
             return redirect("detail", pk=pk)
     title = "Оплата" if payment else "Время"
+    if entry_id:
+        title = "Изменить · " + title
     return form_page(request, form, f"{title} · {order.title}")
 
 
@@ -165,6 +188,7 @@ def remove(request, kind, pk):
         except ProtectedError:
             error = "У клиента есть заказы. Сначала перенесите их другому клиенту или удалите."
         else:
+            messages.success(request, "Запись удалена")
             if kind in ("payment", "time"):
                 return redirect("detail", pk=obj.order_id)
             return redirect("clients" if kind == "client" else "orders")

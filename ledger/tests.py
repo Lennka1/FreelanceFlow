@@ -127,3 +127,53 @@ class LedgerTests(TestCase):
         self.assertContains(
             self.client.post(f"/delete/client/{self.customer.pk}/"), "есть заказы"
         )
+
+    def test_exact_client_and_pagination(self):
+        other = Client.objects.create(owner=self.user, name="Анна Плюс")
+        Order.objects.create(client=other, title="Чужой проект")
+        for i in range(10):
+            Order.objects.create(client=self.customer, title=f"Проект {i}")
+        response = self.client.get("/orders/", {"client": self.customer.pk})
+        self.assertNotContains(response, "Чужой проект")
+        self.assertEqual(len(response.context["orders"]), 10)
+        self.assertContains(response, "page=2")
+        self.assertContains(
+            self.client.get("/orders/", {"client": self.customer.pk, "page": 2}), "Сайт"
+        )
+
+    def test_first_order(self):
+        self.client.force_login(User.objects.create_user("beginner"))
+        self.assertRedirects(self.client.get("/orders/new/"), "/orders/first-client/")
+        response = self.client.post(
+            "/orders/first-client/", {"name": "Новый"}, follow=True
+        )
+        self.assertEqual(
+            int(response.context["form"]["client"].value()),
+            Client.objects.get(name="Новый").pk,
+        )
+
+    @patch("ledger.services.requests.get")
+    def test_edit_preserves_rate(self, get):
+        p = Payment.objects.create(
+            order=self.order,
+            date=localdate(),
+            currency="USD",
+            amount=100,
+            rate=80,
+            rubles=8000,
+            platform="direct",
+        )
+        self.assertContains(self.client.get("/"), "без записей времени")
+        self.client.post(self.url + f"payment/{p.pk}/", dict(self.data, amount=200))
+        get.assert_not_called()
+        p.refresh_from_db()
+        self.assertEqual(p.rubles, 16000)
+        t = TimeEntry.objects.create(order=self.order, minutes=60)
+        self.client.post(
+            self.url + f"time/{t.pk}/", {"date": localdate(), "minutes": 120}
+        )
+        self.assertEqual(self.client.get("/").context["hourly"], 8000)
+        self.client.force_login(User.objects.create_user("stranger"))
+        self.assertEqual(
+            self.client.get(self.url + f"payment/{p.pk}/").status_code, 404
+        )

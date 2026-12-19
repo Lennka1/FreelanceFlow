@@ -18,7 +18,18 @@ urlpatterns = [
     path("logout/", LogoutView.as_view(), name="logout"),
     path("signup/", views.signup, name="signup"),
     path("", views.overview, name="home"),
-    path("orders/", views.overview, {"full": True}, name="orders"),
+    path("orders/", views.order_list, name="orders"),
+    path(
+        "orders/first-client/", views.client_edit, {"first": True}, name="first_client"
+    ),
+    path("orders/new/<int:client_id>/", views.order_edit, name="order_for"),
+    path(
+        "orders/<int:pk>/payment/<int:entry_id>/",
+        views.edit_entry,
+        {"payment": True},
+        name="payment_edit",
+    ),
+    path("orders/<int:pk>/time/<int:entry_id>/", views.edit_entry, name="time_edit"),
     path("clients/", views.clients, name="clients"),
     path("clients/new/", views.client_edit, name="client_new"),
     path("clients/<int:pk>/", views.client_edit, name="client_edit"),
@@ -26,8 +37,8 @@ urlpatterns = [
     path("orders/<int:pk>/edit/", views.order_edit, name="order_edit"),
     path("orders/<int:pk>/", views.detail, name="detail"),
     path(
-        "orders/<int:pk>/payment/", views.add_entry, {"payment": True}, name="payment"
+        "orders/<int:pk>/payment/", views.edit_entry, {"payment": True}, name="payment"
     ),
-    path("orders/<int:pk>/time/", views.add_entry, name="time"),
+    path("orders/<int:pk>/time/", views.edit_entry, name="time"),
     path("delete/<str:kind>/<int:pk>/", views.remove, name="remove"),
 ]

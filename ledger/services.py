@@ -1,14 +1,15 @@
+import re
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 import requests
 from defusedxml.common import DefusedXmlException
 from defusedxml.ElementTree import ParseError, fromstring
 from django.core.exceptions import ValidationError
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.db.models.functions import TruncMonth
 from django.utils.timezone import localdate
 
-from .models import Payment
+from .models import Payment, TimeEntry
 
 
 def exchange_rate(currency, day):
@@ -57,6 +58,40 @@ def previous_fees(user):
     return fees
 
 
+def filter_orders(orders, filters):
+    if filters["client"]:
+        orders = orders.filter(client=filters["client"])
+    if filters["status"]:
+        orders = orders.filter(status=filters["status"])
+    if filters["q"]:
+        # SQLite использует re для iregex, а LIKE не учитывает регистр кириллицы.
+        pattern = re.escape(filters["q"])
+        orders = orders.filter(
+            Q(title__iregex=pattern) | Q(client__name__iregex=pattern)
+        )
+    return orders
+
+
+def hourly_rate(income, minutes):
+    return money(income * 60 / minutes) if minutes else None
+
+
+def summary(orders):
+    payments = Payment.objects.filter(order__in=orders)
+    times = TimeEntry.objects.filter(order__in=orders)
+    income = payments.aggregate(total=Sum("rubles", default=0))["total"]
+    minutes = times.aggregate(total=Sum("minutes", default=0))["total"]
+    missing = (
+        orders.filter(payment__isnull=False, timeentry__isnull=True).distinct().count()
+    )
+    return {
+        "income": income,
+        "minutes": minutes,
+        "hourly": hourly_rate(income, minutes),
+        "missing": missing,
+    }
+
+
 def totals(orders):
     # Две отдельные выборки, иначе при JOIN каждый платёж повторится для каждой записи времени.
     rows = list(orders.prefetch_related("payment_set", "timeentry_set"))
@@ -65,16 +100,15 @@ def totals(orders):
     for order in rows:
         order.income = sum((p.rubles for p in order.payment_set.all()), Decimal(0))
         order.minutes = sum(t.minutes for t in order.timeentry_set.all())
-        order.hourly = (
-            money(order.income * 60 / order.minutes) if order.minutes else None
-        )
+        order.hourly = hourly_rate(order.income, order.minutes)
         income += order.income
         minutes += order.minutes
     return {
         "orders": rows,
         "income": income,
         "minutes": minutes,
-        "hourly": money(income * 60 / minutes) if minutes else None,
+        "hourly": hourly_rate(income, minutes),
+        "missing": sum(1 for o in rows if o.income and not o.minutes),
     }
 
 

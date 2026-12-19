@@ -3,4 +3,7 @@
 <section><span>Время работы</span><strong>{{ minutes|duration }}</strong></section>
 <section><span>Ставка за час</span><strong>{{ hourly|floatformat:"2g"|default:"—" }}{% if hourly != None %} ₽{% endif %}</strong></section>
 </div>
+{% if missing %}
+<p class="warning">Есть оплаченные заказы без записей времени ({{ missing }}). Ставка может быть завышена.</p>
+{% endif %}
 

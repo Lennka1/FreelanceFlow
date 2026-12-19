@@ -41,6 +41,17 @@ class OrderForm(forms.ModelForm):
 
 
 class SearchForm(forms.Form):
+    client = forms.ModelChoiceField(
+        queryset=Client.objects.none(),
+        required=False,
+        empty_label="Все клиенты",
+        label="Клиент",
+    )
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["client"].queryset = Client.objects.filter(owner=user)
+
     q = forms.CharField(
         required=False,
         label="Поиск",
@@ -91,7 +102,10 @@ class PaymentForm(EntryForm):
             for pair in Payment.Platform.choices
             if pair[0] != Payment.Platform.UNKNOWN
         ]
-        self.initial["platform"] = ""
+        if not self.instance.pk:
+            self.initial["platform"] = ""
+        elif self.instance.platform == Payment.Platform.UNKNOWN:
+            self.fields["platform"].choices = Payment.Platform.choices
         self.fees = previous_fees(user)
 
     def clean_amount(self):
@@ -102,5 +116,6 @@ class PaymentForm(EntryForm):
 
     def prepare(self):
         payment = self.instance
-        payment.rate = exchange_rate(payment.currency, payment.date)
+        if not payment.pk or {"currency", "date"}.intersection(self.changed_data):
+            payment.rate = exchange_rate(payment.currency, payment.date)
         payment.rubles = net_rubles(payment.amount, payment.rate, payment.fee_percent)
