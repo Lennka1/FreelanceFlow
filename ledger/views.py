@@ -1,7 +1,19 @@
 from functools import wraps
 
+from django.contrib.auth import login
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
+from django.db.models import Count
+from django.db.models.deletion import ProtectedError
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+
+from .forms import ClientForm, OrderForm, PaymentForm, SearchForm, TimeForm
+from .models import Client, Order, Payment, TimeEntry
+from .services import monthly_income, totals
 
 
 @require_POST
@@ -24,20 +36,6 @@ def writable(view):
         return view(request, *args, **kwargs)
 
     return check
-
-
-from django.contrib.auth import login
-from django.contrib.auth.decorators import login_required
-from django.contrib.auth.forms import UserCreationForm
-from django.core.exceptions import ValidationError
-from django.db.models import Count
-from django.db.models.deletion import ProtectedError
-from django.http import Http404
-from django.shortcuts import get_object_or_404, redirect, render
-
-from .forms import ClientForm, OrderForm, PaymentForm, SearchForm, TimeForm
-from .models import Client, Order, Payment, TimeEntry
-from .services import monthly_income, totals
 
 
 def owned(user):

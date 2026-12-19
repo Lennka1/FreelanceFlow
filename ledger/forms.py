@@ -1,4 +1,5 @@
 from django import forms
+from django.utils.timezone import localdate
 
 from .models import Client, Order, Payment, TimeEntry
 from .services import exchange_rate, money
@@ -46,7 +47,7 @@ class SearchForm(forms.Form):
 class EntryForm(forms.ModelForm):
     date = forms.DateField(
         label="Дата",
-        initial=TimeEntry._meta.get_field("date").default,
+        initial=localdate,
         widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
     )
 
